@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>YOLO Camera</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="header">
+    <button id="btn-menu" class="icon-btn" aria-label="Menu">☰</button>
+    <h1 class="title">YOLO Camera</h1>
+    <div class="header-spacer"></div>
+  </header>
+
+  <nav id="menu" class="menu">
+    <a href="#" data-view="camera">Camera</a>
+    <a href="#" data-view="album">Album</a>
+    <a href="#" data-view="yolo">YOLO Analysis</a>
+    <a href="#" data-view="settings">Settings</a>
+    <a href="#" data-view="dbstatus">Database Status</a>
+    <a href="#" data-view="about">About</a>
+  </nav>
+
+  <main class="main">
+    <!-- Camera view -->
+    <section id="view-camera" class="view">
+      <div class="camera-wrap">
+        <video id="camera-video" autoplay playsinline muted></video>
+      </div>
+      <div class="controls">
+        <button id="btn-album" class="float-btn" title="Album">🖼</button>
+        <button id="btn-capture" class="capture-btn" title="Capture">●</button>
+        <button id="btn-switch" class="float-btn" title="Switch camera">🔄</button>
+      </div>
+
+      <section id="album-section" class="album-section">
+        <h2>Album lokal</h2>
+        <div id="album-loading" class="loading" style="display:none;">Memuat...</div>
+        <div id="album-empty" class="empty" style="display:none;">Belum ada foto. Ambil foto pertama Anda.</div>
+        <div id="album-grid" class="album-grid"></div>
+      </section>
+    </section>
+
+    <!-- Detail view -->
+    <section id="view-detail" class="view" style="display:none;">
+      <div class="detail">
+        <img id="detail-img" alt="detail" />
+        <div class="detail-meta">
+          <div><strong>Nama:</strong> <span id="detail-filename"></span></div>
+          <div><strong>Ukuran:</strong> <span id="detail-size"></span></div>
+          <div><strong>Waktu:</strong> <span id="detail-date"></span></div>
+          <div><strong>Status:</strong> <span id="detail-status"></span></div>
+        </div>
+        <div class="detail-actions">
+          <button id="detail-analyze" class="btn">Pilih untuk analisis YOLO</button>
+          <button id="detail-delete" class="btn danger">Hapus</button>
+          <button class="btn" onclick="showView('camera')">Kembali</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- YOLO view -->
+    <section id="view-yolo" class="view" style="display:none;">
+      <h2>YOLO Analysis</h2>
+      <p>Placeholder. Pilih foto dari album untuk tahap analisis berikutnya.</p>
+      <button class="btn" onclick="showView('camera')">Kembali ke kamera</button>
+    </section>
+
+    <!-- Settings view -->
+    <section id="view-settings" class="view" style="display:none;">
+      <h2>Settings</h2>
+      <p>Tema gelap aktif. Foto disimpan lokal di perangkat.</p>
+      <p class="muted">Menghapus data situs/browser dapat menghapus foto lokal.</p>
+      <button class="btn" onclick="showView('camera')">Kembali</button>
+    </section>
+
+    <!-- DB status view -->
+    <section id="view-dbstatus" class="view" style="display:none;">
+      <h2>Database Status</h2>
+      <div id="dbstatus-content" class="status-box"></div>
+      <p class="muted">Foto asli tetap tersimpan lokal. Database hanya menyimpan metadata.</p>
+      <button class="btn" onclick="showView('camera')">Kembali</button>
+    </section>
+
+    <!-- About view -->
+    <section id="view-about" class="view" style="display:none;">
+      <h2>About</h2>
+      <p>YOLO Camera — aplikasi web mobile-first untuk mengambil dan mengelola foto sebagai dataset analisis objek YOLO.</p>
+      <p class="muted">Backend: Go di Vercel. Database: Neon PostgreSQL.</p>
+      <button class="btn" onclick="showView('camera')">Kembali</button>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/js/storage.js"></script>
+  <script src="/js/camera.js"></script>
+  <script src="/js/album.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
