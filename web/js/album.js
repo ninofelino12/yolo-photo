@@ -44,6 +44,10 @@ const Album = {
     img.onload = () => URL.revokeObjectURL(img.src);
 
     cell.appendChild(img);
+    const badge = document.createElement("span");
+    badge.className = "sync-badge " + (photo.synced ? "synced" : "pending");
+    badge.textContent = photo.synced ? "✓" : "…";
+    cell.appendChild(badge);
     cell.addEventListener("click", () => {
       if (typeof openDetail === "function") openDetail(photo.id);
     });

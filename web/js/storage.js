@@ -57,6 +57,18 @@ async function getPhoto(id) {
   });
 }
 
+async function updatePhoto(photo) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    const req = store.put(photo);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => db.close();
+  });
+}
+
 async function deletePhoto(id) {
   const db = await openDB();
   return new Promise((resolve, reject) => {

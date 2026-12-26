@@ -101,3 +101,12 @@ body {
 @media (min-width: 768px) {
   .camera-wrap { aspect-ratio: 16 / 9; }
 }
+
+.net-status { font-size: 12px; padding: 4px 10px; border-radius: 999px; margin-right: 8px; }
+.net-status.online { background: #1f6f3f; color: #eafff1; }
+.net-status.offline { background: #5a2a2a; color: #ffe8e8; }
+
+.album-cell { position: relative; }
+.sync-badge { position: absolute; top: 6px; right: 6px; font-size: 12px; padding: 2px 6px; border-radius: 999px; background: rgba(0,0,0,.6); }
+.sync-badge.synced { color: #7cff9b; }
+.sync-badge.pending { color: #ffd27a; }

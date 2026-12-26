@@ -3,6 +3,70 @@ let currentView = "camera";
 
 function $(id) { return document.getElementById(id); }
 
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const s = reader.result || "";
+      const comma = s.indexOf(",");
+      resolve(comma >= 0 ? s.slice(comma + 1) : s);
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+let isOnline = navigator.onLine;
+function updateNetStatus() {
+  isOnline = navigator.onLine;
+  const el = $("net-status");
+  if (el) {
+    el.textContent = isOnline ? "Online" : "Offline";
+    el.className = "net-status " + (isOnline ? "online" : "offline");
+  }
+}
+
+async function syncPhoto(photo) {
+  if (!photo || photo.synced) return true;
+  if (!navigator.onLine) return false;
+  try {
+    const base64 = await blobToBase64(photo.blob);
+    const res = await fetch("/api/photos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: photo.id,
+        tanggal: new Date(photo.createdAt).toISOString(),
+        mode: "camera",
+        tag: "photo",
+        photo: base64,
+      }),
+    });
+    if (!res.ok) return false;
+    await deletePhoto(photo.id);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function syncPending() {
+  if (!navigator.onLine) return;
+  try {
+    const items = await getAllPhotos();
+    const pending = items.filter((p) => !p.synced);
+    if (pending.length === 0) return;
+    let done = 0;
+    for (const p of pending) {
+      if (await syncPhoto(p)) done++;
+    }
+    if (done > 0) {
+      showToast(done + " foto tersinkron");
+      Album.load();
+    }
+  } catch (e) {}
+}
+
 function showView(name) {
   if (name === "album") {
     showView("camera");
@@ -47,9 +111,41 @@ function showToast(msg, isError) {
   t._timer = setTimeout(() => { t.className = "toast"; }, 2200);
 }
 
+function playShutter() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const now = ctx.currentTime;
+    // short noise burst
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.08, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.02));
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.6, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    src.connect(gain).connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.08);
+    setTimeout(() => ctx.close(), 200);
+  } catch (e) {}
+}
+
+function vibrateShutter() {
+  try {
+    if (navigator.vibrate) navigator.vibrate(40);
+  } catch (e) {}
+}
+
 async function capturePhoto() {
   const btn = $("btn-capture");
   btn.disabled = true;
+  playShutter();
+  vibrateShutter();
   try {
     const blob = await Camera.capture();
     const id = "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
@@ -65,19 +161,6 @@ async function capturePhoto() {
     };
     await addPhoto(photo);
     showToast("Foto tersimpan");
-    // best-effort metadata sync (structure mengikuti database.md)
-    try {
-      await fetch("/api/photos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: photo.id,
-          tanggal: new Date(photo.createdAt).toISOString(),
-          mode: "camera",
-          tag: "photo",
-        }),
-      });
-    } catch (e) {}
     Album.load();
   } catch (e) {
     showToast("Gagal mengambil foto: " + (e.message || e), true);
@@ -151,6 +234,9 @@ async function loadDbStatus() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  updateNetStatus();
+  window.addEventListener("online", updateNetStatus);
+  window.addEventListener("offline", updateNetStatus);
   Camera.init($("camera-video"));
   Album.init($("album-grid"), $("album-empty"), $("album-loading"));
 
@@ -169,6 +255,11 @@ document.addEventListener("DOMContentLoaded", () => {
     Camera.switchCamera().catch((e) => showToast("Gagal ganti kamera: " + (e.message || e), true));
   });
   $("btn-album").addEventListener("click", () => showView("album"));
+  const syncBtn = $("btn-sync");
+  if (syncBtn) syncBtn.addEventListener("click", async () => {
+    syncBtn.disabled = true;
+    try { await syncPending(); } finally { syncBtn.disabled = false; }
+  });
 
   showView("camera");
 });
